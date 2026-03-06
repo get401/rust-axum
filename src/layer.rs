@@ -18,8 +18,7 @@ use crate::{auth::Get401Auth, extractor::extract_cookie};
 // ---------------------------------------------------------------------------
 
 fn json_error_response(status: StatusCode, message: &str) -> Response {
-    let body = serde_json::to_vec(&json!({ "error": message }))
-        .unwrap_or_default();
+    let body = serde_json::to_vec(&json!({ "error": message })).unwrap_or_default();
     Response::builder()
         .status(status)
         .header("content-type", "application/json")
@@ -48,10 +47,12 @@ fn json_error_response(status: StatusCode, message: &str) -> Response {
 /// [`RequireAuthLayer`] to enforce authentication.
 ///
 /// ```rust,no_run
+/// use axum::{Router, routing::get};
 /// use get401_axum::{AuthLayer, Get401Auth};
 ///
+/// async fn handler() {}
 /// let auth = Get401Auth::new("app-id", "https://myapp.com");
-/// let app = Router::new()
+/// let app: Router = Router::new()
 ///     .route("/me", get(handler))
 ///     .layer(AuthLayer::new(auth));
 /// ```
@@ -143,7 +144,7 @@ where
 /// }
 ///
 /// let auth = Get401Auth::new("app-id", "https://myapp.com");
-/// let app = Router::new()
+/// let app: Router = Router::new()
 ///     .route("/me", get(me))
 ///     .route_layer(RequireAuthLayer::new(auth));
 /// ```
@@ -246,9 +247,10 @@ where
 /// use axum::{routing::delete, Router};
 /// use get401_axum::{RequireRolesLayer, Get401Auth};
 ///
+/// async fn delete_handler() {}
 /// let auth = Get401Auth::new("app-id", "https://myapp.com");
 ///
-/// let app = Router::new()
+/// let app: Router = Router::new()
 ///     .route("/admin/user/:id", delete(delete_handler))
 ///     // at least one of the given roles (use ::all() to require all)
 ///     .route_layer(RequireRolesLayer::any(auth, ["ADMIN"]));
@@ -389,8 +391,9 @@ where
 /// use axum::{routing::post, Router};
 /// use get401_axum::{RequireScopeLayer, Get401Auth};
 ///
+/// async fn export_handler() {}
 /// let auth = Get401Auth::new("app-id", "https://myapp.com");
-/// let app = Router::new()
+/// let app: Router = Router::new()
 ///     .route("/reports/export", post(export_handler))
 ///     .route_layer(RequireScopeLayer::new(auth, "reports:export"));
 /// ```
@@ -402,7 +405,10 @@ pub struct RequireScopeLayer {
 
 impl RequireScopeLayer {
     pub fn new(auth: Get401Auth, scope: impl Into<String>) -> Self {
-        Self { auth, scope: scope.into() }
+        Self {
+            auth,
+            scope: scope.into(),
+        }
     }
 }
 
@@ -458,7 +464,10 @@ where
             let claims = match auth.verifier.verify(&token).await {
                 Ok(c) => c,
                 Err(Get401Error::TokenExpired) => {
-                    return Ok(json_error_response(StatusCode::UNAUTHORIZED, "Token has expired."));
+                    return Ok(json_error_response(
+                        StatusCode::UNAUTHORIZED,
+                        "Token has expired.",
+                    ));
                 }
                 Err(Get401Error::PublicKeyFetch(_)) => {
                     return Ok(json_error_response(
@@ -467,7 +476,10 @@ where
                     ));
                 }
                 Err(e) => {
-                    return Ok(json_error_response(StatusCode::UNAUTHORIZED, &e.to_string()));
+                    return Ok(json_error_response(
+                        StatusCode::UNAUTHORIZED,
+                        &e.to_string(),
+                    ));
                 }
             };
 

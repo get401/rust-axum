@@ -13,8 +13,9 @@ use get401::{Get401Client, TokenVerifier};
 /// use axum::{Router, routing::get};
 /// use get401_axum::Get401Auth;
 ///
+/// async fn me_handler() {}
 /// let auth = Get401Auth::new("app-id", "https://myapp.com");
-/// let app = Router::new()
+/// let app: Router = Router::new()
 ///     .route("/me", get(me_handler))
 ///     .with_state(auth);
 /// ```

@@ -1,5 +1,4 @@
 use axum::{
-    async_trait,
     extract::{FromRef, FromRequestParts},
     http::{header, request::Parts},
 };
@@ -48,11 +47,10 @@ pub(crate) fn extract_cookie(headers: &http::HeaderMap, name: &str) -> Option<St
 /// }
 ///
 /// let auth = Get401Auth::new("app-id", "https://myapp.com");
-/// let app = Router::new().route("/me", get(me)).with_state(auth);
+/// let app: Router = Router::new().route("/me", get(me)).with_state(auth);
 /// ```
 pub struct Claims(pub TokenClaims);
 
-#[async_trait]
 impl<S> FromRequestParts<S> for Claims
 where
     Get401Auth: FromRef<S>,
@@ -62,8 +60,7 @@ where
 
     async fn from_request_parts(parts: &mut Parts, state: &S) -> Result<Self, Self::Rejection> {
         let auth = Get401Auth::from_ref(state);
-        let token =
-            extract_cookie(&parts.headers, "aact").ok_or(AuthRejection::MissingToken)?;
+        let token = extract_cookie(&parts.headers, "aact").ok_or(AuthRejection::MissingToken)?;
 
         let claims = auth
             .verifier
@@ -101,7 +98,6 @@ where
 /// ```
 pub struct OptionalClaims(pub Option<TokenClaims>);
 
-#[async_trait]
 impl<S> FromRequestParts<S> for OptionalClaims
 where
     Get401Auth: FromRef<S>,

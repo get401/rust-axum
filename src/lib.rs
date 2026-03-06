@@ -21,7 +21,7 @@
 //! }
 //!
 //! let auth = Get401Auth::new("app-id", "https://myapp.com");
-//! let app = Router::new()
+//! let app: Router = Router::new()
 //!     .route("/me",   get(me))
 //!     .route("/feed", get(feed))
 //!     .with_state(auth);
@@ -38,9 +38,11 @@
 //!     claims.sub
 //! }
 //!
+//! async fn admin() -> &'static str { "Admin" }
+//!
 //! let auth = Get401Auth::new("app-id", "https://myapp.com");
 //!
-//! let app = Router::new()
+//! let app: Router = Router::new()
 //!     // single protected route
 //!     .route("/me", get(me))
 //!     .route_layer(RequireAuthLayer::new(auth.clone()))
@@ -57,10 +59,8 @@ pub mod rejection;
 pub use auth::Get401Auth;
 pub use extractor::{Claims, OptionalClaims};
 pub use layer::{
-    AuthLayer, AuthMiddleware,
-    RequireAuthLayer, RequireAuthMiddleware,
-    RequireRolesLayer, RequireRolesMiddleware,
-    RequireScopeLayer, RequireScopeMiddleware,
+    AuthLayer, AuthMiddleware, RequireAuthLayer, RequireAuthMiddleware, RequireRolesLayer,
+    RequireRolesMiddleware, RequireScopeLayer, RequireScopeMiddleware,
 };
 pub use rejection::AuthRejection;
 

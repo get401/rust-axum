@@ -188,15 +188,16 @@ let app = Router::new()
 You can freely combine extractors and layers in the same application:
 
 ```rust
+// route_layer wraps every route on the same Router — always isolate
+// layer-protected routes in a sub-router and merge them in.
+let protected = Router::new()
+    .route("/me",    get(me_handler))
+    .route("/admin", get(admin_handler))
+    .route_layer(RequireRolesLayer::any(auth.clone(), ["USER"]));
+
 let app = Router::new()
-    // Public route — extractor handles optional auth
-    .route("/feed", get(feed))                          // uses OptionalClaims
-    // Protected API group — layer handles auth for all routes below
-    .nest("/api", Router::new()
-        .route("/me",    get(me_handler))               // Extension<TokenClaims>
-        .route("/admin", get(admin_handler))
-        .route_layer(RequireRolesLayer::any(auth.clone(), ["USER"]))
-    )
+    .route("/feed", get(feed))     // OptionalClaims — no layer needed
+    .merge(protected)
     .with_state(auth);
 ```
 
@@ -254,14 +255,22 @@ async fn export(Extension(claims): Extension<TokenClaims>) -> Json<Value> {
 async fn main() {
     let auth = Get401Auth::new("my-app-id", "https://myapp.com");
 
-    let app = Router::new()
-        .route("/public", get(public))
-        .route("/me",     get(me))
-        .route("/feed",   get(feed))
-        .route("/admin",  get(admin))
-        .route_layer(RequireRolesLayer::any(auth.clone(), ["ADMIN"]))
+    // IMPORTANT: route_layer wraps every route already on that Router.
+    // Use separate sub-routers so each layer only covers its intended routes.
+    let admin_routes = Router::new()
+        .route("/admin", get(admin))
+        .route_layer(RequireRolesLayer::any(auth.clone(), ["ADMIN"]));
+
+    let export_routes = Router::new()
         .route("/reports/export", post(export))
-        .route_layer(RequireScopeLayer::new(auth.clone(), "reports:export"))
+        .route_layer(RequireScopeLayer::new(auth.clone(), "reports:export"));
+
+    let app = Router::new()
+        .route("/public", get(public))  // no auth
+        .route("/feed",   get(feed))    // optional auth via extractor
+        .route("/me",     get(me))      // required auth via extractor
+        .merge(admin_routes)
+        .merge(export_routes)
         .with_state(auth);
 
     let listener = TcpListener::bind("0.0.0.0:3000").await.unwrap();
